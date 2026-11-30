@@ -109,10 +109,22 @@ function serializeBlock(el: HTMLElement, out: string[]) {
         }
 
         default:
+            // Pasting into the middle of a line makes Chrome nest the pasted
+            // blocks inside that line's <div>. Flattening it as inline text ran
+            // a pasted list together with no numbers or line breaks, so walk it
+            // as blocks instead.
+            if (hasBlockChild(el)) {
+                collectChildren(el, out, true)
+                return
+            }
             // `<div><br></div>` is how a browser spells a blank line; the
             // trailing newline it yields would otherwise double up.
             out.push(serializeInline(el).replace(/\n$/, ''))
     }
+}
+
+function hasBlockChild(el: HTMLElement): boolean {
+    return Array.from(el.children).some((child) => BLOCK_TAGS.has(child.tagName))
 }
 
 /**
@@ -121,10 +133,13 @@ function serializeBlock(el: HTMLElement, out: string[]) {
  * elements — `<strong>a</strong><em>b</em><div>next</div>` — and those first two
  * belong to the same line, not to two.
  */
-function collectChildren(parent: Node, out: string[]) {
+function collectChildren(parent: Node, out: string[], nested = false) {
     let buffer = ''
 
     const flush = () => {
+        // Inside a nested line, a <br> straight before a block (or at the end)
+        // draws no empty line, so it must not add one here either.
+        if (nested) buffer = buffer.replace(/\n$/, '')
         if (buffer === '') return
         out.push(...buffer.split('\n'))
         buffer = ''

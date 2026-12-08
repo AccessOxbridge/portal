@@ -3,7 +3,16 @@ import { redirect } from 'next/navigation'
 import ReportsContent from './reports-content'
 import { getMentorPhotoUrl } from '@/lib/mentor-photo'
 
-export default async function StudentReportsPage() {
+export default async function StudentReportsPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ session?: string | string[] }>
+}) {
+    // "View report" on the Sessions page links here with ?session=<id>,
+    // so that session's report opens straight away.
+    const { session: sessionParam } = await searchParams
+    const openSessionId = typeof sessionParam === 'string' ? sessionParam : undefined
+
     const supabase = await createClient()
 
     const {
@@ -99,7 +108,11 @@ export default async function StudentReportsPage() {
                 </p>
             </header>
 
-            <ReportsContent reports={reportsData} studentFirstName={studentFirstName || undefined} />
+            <ReportsContent
+                reports={reportsData}
+                studentFirstName={studentFirstName || undefined}
+                openSessionId={openSessionId}
+            />
         </div>
     )
 }

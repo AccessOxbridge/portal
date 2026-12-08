@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -44,11 +44,23 @@ interface ReportData {
 interface ReportsContentProps {
     reports: ReportData[]
     studentFirstName?: string
+    /** Session whose report(s) should start open and scrolled into view. */
+    openSessionId?: string
 }
 
-export default function ReportsContent({ reports, studentFirstName }: ReportsContentProps) {
+export default function ReportsContent({ reports, studentFirstName, openSessionId }: ReportsContentProps) {
     const router = useRouter()
-    const [expandedReports, setExpandedReports] = useState<Set<string>>(new Set())
+    const [expandedReports, setExpandedReports] = useState<Set<string>>(() => new Set(
+        openSessionId
+            ? reports.filter(r => r.session_id === openSessionId).map(r => r.report.id)
+            : []
+    ))
+
+    useEffect(() => {
+        if (!openSessionId) return
+        const card = document.querySelector(`[data-session-id="${CSS.escape(openSessionId)}"]`)
+        card?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, [openSessionId])
     const [chatLoadingMentorId, setChatLoadingMentorId] = useState<string | null>(null)
 
     const handleChatWithMentor = async (e: React.MouseEvent, mentorId: string) => {
@@ -117,6 +129,7 @@ export default function ReportsContent({ reports, studentFirstName }: ReportsCon
                 return (
                     <div
                         key={item.report.id}
+                        data-session-id={item.session_id}
                         className="overflow-hidden rounded-card bg-card shadow-border transition-shadow duration-150 ease-out hover:shadow-border-hover"
                     >
                         {/* Report Header */}

@@ -662,7 +662,7 @@ export default function StudentSessionsContent({
                                                 )}
                                                 {session.has_report && (
                                                     <Link
-                                                        href={`/dashboard/student/sessions/${session.id}/report`}
+                                                        href={`/dashboard/student/reports?session=${encodeURIComponent(session.id)}`}
                                                         className={buttonVariants({ variant: 'outline' })}
                                                     >
                                                         <FileText />
